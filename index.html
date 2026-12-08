@@ -64,7 +64,7 @@
       outline: 3px solid var(--biru); border-color: var(--biru); background: #eff6ff;
     }
     .room-number-pill {
-      display: inline-block; font-size: 18px; font-weight: 800;
+      display: inline-block; font-size: 16px; font-weight: 800;
       padding: 4px 10px; border-radius: 8px; color: #fff; margin-bottom: 6px;
     }
     .state-green .room-number-pill { background: var(--hijau); }
@@ -141,7 +141,7 @@
           </div>
         </div>
         <div>
-          <button type="button" class="btn" id="btn-refresh">Sinkronkan Sheet</button>
+          <button type="button" class="btn" id="btn-refresh">Refresh</button>
         </div>
       </div>
 
@@ -405,13 +405,11 @@
       let namaKamar = String(item.nama_kamar || matchedBase.nama_kamar || "").trim();
       let harga = Number(item.harga) > 0 ? Number(item.harga) : Number(matchedBase.harga || 0);
 
-      // Lindungi jika kolom di Sheet bergeser (misal nomor_kamar terisi harga 200000 atau status CHECK IN)
-      const upperNo = rawNoKamar.toUpperCase();
       let nomorKamarFinal = rawNoKamar;
       if (/^\d{5,}$/.test(rawNoKamar) && !BASE_ROOM_MAP.has(rawNoKamar)) {
         if (!harga) harga = Number(rawNoKamar);
         nomorKamarFinal = matchedBase.nomor_kamar || rawNoKamar;
-      } else if (["CHECK IN", "CHECK OUT", "FOR SALE", "READY", "BOOKED"].includes(upperNo)) {
+      } else if (["CHECK IN", "CHECK OUT", "FOR SALE", "READY", "BOOKED"].includes(rawNoKamar.toUpperCase())) {
         nomorKamarFinal = matchedBase.nomor_kamar || rawNoKamar;
       }
 
@@ -479,11 +477,14 @@
 
       filtered.forEach((room) => {
         const state = getRoomVisualState(room);
+        // Bagian atas: FOR SALE menampilkan harga, CHECK IN / CHECK OUT menampilkan label status
+        const topBadgeText = state.color === "green" ? formatRp(room.harga) : state.label;
+
         const tile = document.createElement("div");
         tile.className = `room-tile state-${state.color}`;
         tile.innerHTML = `
-          <div class="room-number-pill">${room.nomor_kamar}</div>
-          <div class="room-status-text">${state.label}</div>
+          <div class="room-number-pill">${topBadgeText}</div>
+          <div class="room-status-text">Room ${room.nomor_kamar} • ${state.label}</div>
           <div style="font-size: 12px; font-weight: 700; margin-top: 6px;">${room.nama_kamar} (${room.kode_kamar})</div>
           <div style="font-size: 13px; font-weight: 600; margin-top: 2px;">${formatRp(room.harga)} / malam</div>
           <div style="font-size: 11px; color: #334155; margin-top: 2px;">Room: ${room.room_status}</div>
