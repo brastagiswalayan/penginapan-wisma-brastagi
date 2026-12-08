@@ -306,6 +306,10 @@
       { no: 22, kode_kamar: "DE", nama_kamar: "MT SIBAYAK", nomor_kamar: "818", availability: "FOR SALE", room_status: "READY", harga: 300000 }
     ];
 
+    const BASE_ROOM_MAP = new Map(
+      DAFTAR_22_ROOM.map((r) => [String(r.nomor_kamar).trim(), r])
+    );
+
     let roomsData = DAFTAR_22_ROOM.map((r) => ({ ...r }));
     let selectedRoom = null;
 
@@ -332,7 +336,6 @@
       return FASILITAS_200K;
     }
 
-    // Aturan warna:
     // MERAH  = CHECK OUT / BOOKED / NOT READY
     // KUNING = CHECK IN
     // HIJAU  = FOR SALE / READY
@@ -384,6 +387,49 @@
       return "PSN-" + acak;
     }
 
+    function normalizeRoom(item, fallbackBase) {
+      const base = fallbackBase || {
+        no: "",
+        kode_kamar: "",
+        nama_kamar: "",
+        nomor_kamar: "",
+        availability: "FOR SALE",
+        room_status: "READY",
+        harga: 0
+      };
+
+      const rawNoKamar = String(item.nomor_kamar || item.no_kamar || base.nomor_kamar || "").trim();
+      const matchedBase = BASE_ROOM_MAP.get(rawNoKamar) || base;
+
+      let kodeKamar = String(item.kode_kamar || matchedBase.kode_kamar || "").trim();
+      let namaKamar = String(item.nama_kamar || matchedBase.nama_kamar || "").trim();
+      let harga = Number(item.harga) > 0 ? Number(item.harga) : Number(matchedBase.harga || 0);
+
+      // Lindungi jika kolom di Sheet bergeser (misal nomor_kamar terisi harga 200000 atau status CHECK IN)
+      const upperNo = rawNoKamar.toUpperCase();
+      let nomorKamarFinal = rawNoKamar;
+      if (/^\d{5,}$/.test(rawNoKamar) && !BASE_ROOM_MAP.has(rawNoKamar)) {
+        if (!harga) harga = Number(rawNoKamar);
+        nomorKamarFinal = matchedBase.nomor_kamar || rawNoKamar;
+      } else if (["CHECK IN", "CHECK OUT", "FOR SALE", "READY", "BOOKED"].includes(upperNo)) {
+        nomorKamarFinal = matchedBase.nomor_kamar || rawNoKamar;
+      }
+
+      return {
+        no: item.no || matchedBase.no || "",
+        kode_kamar: kodeKamar,
+        nama_kamar: namaKamar,
+        nomor_kamar: nomorKamarFinal,
+        availability: item.availability !== undefined && String(item.availability).trim() !== ""
+          ? String(item.availability).trim()
+          : matchedBase.availability,
+        room_status: item.room_status !== undefined && String(item.room_status).trim() !== ""
+          ? String(item.room_status).trim()
+          : String(item.status || matchedBase.room_status).trim(),
+        harga: harga
+      };
+    }
+
     function mergeSheetRooms(sheetRooms) {
       const mapSheet = new Map();
       (sheetRooms || []).forEach((item) => {
@@ -395,19 +441,7 @@
 
       return DAFTAR_22_ROOM.map((base) => {
         const match = mapSheet.get(String(base.nomor_kamar).trim());
-        if (!match) return { ...base };
-        return {
-          ...base,
-          kode_kamar: String(match.kode_kamar || base.kode_kamar).trim(),
-          nama_kamar: String(match.nama_kamar || base.nama_kamar).trim(),
-          availability: match.availability !== undefined && String(match.availability).trim() !== ""
-            ? String(match.availability).trim()
-            : base.availability,
-          room_status: match.room_status !== undefined && String(match.room_status).trim() !== ""
-            ? String(match.room_status).trim()
-            : String(match.status || base.room_status).trim(),
-          harga: Number(match.harga) > 0 ? Number(match.harga) : base.harga
-        };
+        return match ? normalizeRoom(match, base) : { ...base };
       });
     }
 
