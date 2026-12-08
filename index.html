@@ -477,14 +477,13 @@
 
       filtered.forEach((room) => {
         const state = getRoomVisualState(room);
-        // Bagian atas: FOR SALE menampilkan harga, CHECK IN / CHECK OUT menampilkan label status
         const topBadgeText = state.color === "green" ? formatRp(room.harga) : state.label;
 
         const tile = document.createElement("div");
         tile.className = `room-tile state-${state.color}`;
         tile.innerHTML = `
           <div class="room-number-pill">${topBadgeText}</div>
-          <div class="room-status-text">Room ${room.nomor_kamar} • ${state.label}</div>
+          <div class="room-status-text">Room ${room.nomor_kamar} - ${state.label}</div>
           <div style="font-size: 12px; font-weight: 700; margin-top: 6px;">${room.nama_kamar} (${room.kode_kamar})</div>
           <div style="font-size: 13px; font-weight: 600; margin-top: 2px;">${formatRp(room.harga)} / malam</div>
           <div style="font-size: 11px; color: #334155; margin-top: 2px;">Room: ${room.room_status}</div>
