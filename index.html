@@ -120,9 +120,9 @@
       <h1>PENGINAPAN WISMA BRASTAGI FLAMBOYAN</h1>
       <p class="hero-subtitle">ONLINE BOOKING PENGINAPAN. SEMAKIN MUDAH MEMESAN KAMAR TANPA HARUS MENUJU KE TEMPAT PENGINAPAN.</p>
       <ul class="color-guide">
-        <li style="color: #15803d;"><i class="dot" style="background: var(--hijau);"></i>WARNA HIJAU BERARTI KAMAR YANG MASIH BISA DIPESAN</li>
-        <li style="color: #a16207;"><i class="dot" style="background: var(--kuning);"></i>WARNA KUNING BERARTI KAMAR SEDANG DALAM PESANAN</li>
-        <li style="color: #b91c1c;"><i class="dot" style="background: var(--merah);"></i>WARNA MERAH BERARTI KAMAR SEDANG TIDAK TERSEDIA</li>
+        <li style="color: #15803d;"><i class="dot" style="background: var(--hijau);"></i>WARNA HIJAU BERARTI KAMAR YANG MASIH BISA DIPESAN (FOR SALE)</li>
+        <li style="color: #a16207;"><i class="dot" style="background: var(--kuning);"></i>WARNA KUNING BERARTI KAMAR SEDANG DALAM PESANAN / CHECK IN</li>
+        <li style="color: #b91c1c;"><i class="dot" style="background: var(--merah);"></i>WARNA MERAH BERARTI KAMAR CHECK OUT / TIDAK TERSEDIA</li>
       </ul>
     </div>
 
@@ -153,7 +153,6 @@
 
       <div class="room-grid" id="room-grid"></div>
 
-      <!-- Langkah 1 setelah klik kamar: baca rincian fasilitas kamar terlebih dahulu -->
       <div id="box-fasilitas" class="facility-box hidden">
         <h2 style="margin: 0 0 6px;">Rincian Fasilitas Kamar <span id="fasilitas-judul-kamar">-</span></h2>
         <p style="margin: 0; font-size: 13px; color: var(--muted);">Silakan baca rincian fasilitas kamar di bawah ini sebelum melanjutkan ke form pemesanan.</p>
@@ -161,7 +160,6 @@
         <button type="button" class="btn" id="btn-lanjut-form">Lanjutkan ke Form Pemesanan</button>
       </div>
 
-      <!-- Langkah 2 setelah klik tombol Lanjutkan ke Form Pemesanan -->
       <form id="form-bayar" class="hidden" style="margin-top: 24px; border-top: 1px solid #e2e8f0; padding-top: 20px;">
         <h2>Ringkasan Pesanan & Pembayaran</h2>
         <div class="summary-line"><span>Room Dipilih:</span><strong id="sum-kamar">-</strong></div>
@@ -276,7 +274,6 @@
       "FREE COFFEE SACHET UNTUK 2 ORANG"
     ];
 
-    // Rincian fasilitas berdasarkan harga kamar (300.000 & 250.000 disamakan)
     const FASILITAS_PER_HARGA = {
       150000: FASILITAS_150K,
       200000: FASILITAS_200K,
@@ -284,7 +281,6 @@
       300000: FASILITAS_250K_300K
     };
 
-    // Daftar pasti 22 room beserta tarif terbarunya
     const DAFTAR_22_ROOM = [
       { no: 1, kode_kamar: "SG", nama_kamar: "MT SINABUNG", nomor_kamar: "202", availability: "FOR SALE", room_status: "READY", harga: 200000 },
       { no: 2, kode_kamar: "SG", nama_kamar: "MT SINABUNG", nomor_kamar: "205", availability: "FOR SALE", room_status: "READY", harga: 200000 },
@@ -330,29 +326,53 @@
 
     function getRoomFacilities(room) {
       const harga = Number(room.harga) || 0;
-      if (FASILITAS_PER_HARGA[harga]) {
-        return FASILITAS_PER_HARGA[harga];
-      }
+      if (FASILITAS_PER_HARGA[harga]) return FASILITAS_PER_HARGA[harga];
       if (harga >= 250000) return FASILITAS_250K_300K;
       if (harga <= 150000) return FASILITAS_150K;
       return FASILITAS_200K;
     }
 
+    // Aturan warna:
+    // MERAH  = CHECK OUT / BOOKED / NOT READY
+    // KUNING = CHECK IN
+    // HIJAU  = FOR SALE / READY
     function getRoomVisualState(room) {
-      const avail = (room.availability || "").toUpperCase();
-      const rStat = (room.room_status || "").toUpperCase();
+      const avail = String(room.availability || "").trim().toUpperCase();
+      const rStat = String(room.room_status || room.status || "").trim().toUpperCase();
+      const gabungan = `${avail} ${rStat}`;
 
-      if (avail === "CHECK OUT" || rStat === "BOOKED" || rStat === "NOT READY") {
+      if (
+        gabungan.includes("CHECK OUT") ||
+        gabungan.includes("CHECKOUT") ||
+        gabungan.includes("BOOKED") ||
+        gabungan.includes("NOT READY") ||
+        gabungan.includes("TIDAK TERSEDIA")
+      ) {
         return {
           color: "red",
-          label: avail === "CHECK OUT" ? "CHECK OUT" : "BOOKED / NOT READY",
+          label: avail.includes("CHECK OUT") ? "CHECK OUT" : (rStat || "CHECK OUT"),
           clickable: false
         };
       }
-      if (avail === "CHECK IN") {
-        return { color: "yellow", label: "CHECK IN", clickable: false };
+
+      if (
+        gabungan.includes("CHECK IN") ||
+        gabungan.includes("CHECKIN") ||
+        gabungan.includes("TERISI") ||
+        gabungan.includes("OCCUPIED")
+      ) {
+        return {
+          color: "yellow",
+          label: "CHECK IN",
+          clickable: false
+        };
       }
-      return { color: "green", label: "FOR SALE", clickable: true };
+
+      return {
+        color: "green",
+        label: avail || "FOR SALE",
+        clickable: true
+      };
     }
 
     function formatRp(n) {
@@ -367,20 +387,25 @@
     function mergeSheetRooms(sheetRooms) {
       const mapSheet = new Map();
       (sheetRooms || []).forEach((item) => {
-        if (item.nomor_kamar) {
-          mapSheet.set(String(item.nomor_kamar).trim(), item);
+        const noKamar = String(item.nomor_kamar || item.no_kamar || "").trim();
+        if (noKamar) {
+          mapSheet.set(noKamar, item);
         }
       });
 
       return DAFTAR_22_ROOM.map((base) => {
-        const match = mapSheet.get(String(base.nomor_kamar));
+        const match = mapSheet.get(String(base.nomor_kamar).trim());
         if (!match) return { ...base };
         return {
           ...base,
-          kode_kamar: match.kode_kamar || base.kode_kamar,
-          nama_kamar: match.nama_kamar || base.nama_kamar,
-          availability: match.availability || base.availability,
-          room_status: match.room_status || base.room_status,
+          kode_kamar: String(match.kode_kamar || base.kode_kamar).trim(),
+          nama_kamar: String(match.nama_kamar || base.nama_kamar).trim(),
+          availability: match.availability !== undefined && String(match.availability).trim() !== ""
+            ? String(match.availability).trim()
+            : base.availability,
+          room_status: match.room_status !== undefined && String(match.room_status).trim() !== ""
+            ? String(match.room_status).trim()
+            : String(match.status || base.room_status).trim(),
           harga: Number(match.harga) > 0 ? Number(match.harga) : base.harga
         };
       });
@@ -392,13 +417,14 @@
         return;
       }
       try {
-        const res = await fetch(APPS_SCRIPT_URL);
+        const urlWithNoCache = APPS_SCRIPT_URL + (APPS_SCRIPT_URL.includes("?") ? "&" : "?") + "t=" + Date.now();
+        const res = await fetch(urlWithNoCache);
         const json = await res.json();
         if (Array.isArray(json.rooms) && json.rooms.length > 0) {
           roomsData = mergeSheetRooms(json.rooms);
         }
       } catch (err) {
-        console.error(err);
+        console.error("Gagal sinkronisasi sheet:", err);
       }
       renderRooms();
     }
@@ -435,7 +461,6 @@
             tile.classList.add("selected");
             selectedRoom = room;
 
-            // Sembunyikan form terlebih dahulu agar user membaca fasilitas dulu
             formBayarEl.classList.add("hidden");
             fasilitasJudulKamarEl.textContent = `${room.nomor_kamar} - ${room.nama_kamar} (${formatRp(room.harga)} / malam)`;
             const facilities = getRoomFacilities(room);
