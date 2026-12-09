@@ -38,7 +38,7 @@
       padding: 14px; margin-bottom: 16px;
     }
     .date-bar-title { font-size: 13px; font-weight: 800; margin-bottom: 10px; color: #0f172a; }
-    .date-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 12px; align-items: end; }
+    .date-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(185px, 1fr)); gap: 12px; align-items: end; }
     .top-bar { display: flex; flex-wrap: wrap; gap: 14px; align-items: end; justify-content: space-between; }
     .filters { display: flex; flex-wrap: wrap; gap: 12px; align-items: end; }
     label { display: block; font-size: 13px; font-weight: 600; margin-bottom: 5px; }
@@ -148,21 +148,30 @@
     </div>
 
     <div class="card" id="step-booking">
-      <!-- Pemilih Tanggal Check-In & Check-Out Utama -->
+      <!-- Pemilih Tanggal Check-In, Durasi Malam & Check-Out -->
       <div class="date-bar">
-        <div class="date-bar-title">Pilih Tanggal Menginap (Kamar yang ter-booking pada tanggal terpilih akan otomatis ditandai & dikunci)</div>
+        <div class="date-bar-title">Pilih Tanggal & Durasi Menginap (Bisa 1 malam, 2 malam, atau lebih)</div>
         <div class="date-grid">
           <div>
             <label for="tgl-checkin">Tanggal Check-In</label>
             <input type="date" id="tgl-checkin" required />
           </div>
           <div>
-            <label for="tgl-checkout">Tanggal Check-Out</label>
-            <input type="date" id="tgl-checkout" required />
+            <label for="durasi-malam">Durasi Menginap (Malam)</label>
+            <select id="durasi-malam">
+              <option value="1">1 Malam</option>
+              <option value="2">2 Malam</option>
+              <option value="3">3 Malam</option>
+              <option value="4">4 Malam</option>
+              <option value="5">5 Malam</option>
+              <option value="6">6 Malam</option>
+              <option value="7">7 Malam</option>
+              <option value="14">14 Malam</option>
+            </select>
           </div>
           <div>
-            <label>Durasi Menginap</label>
-            <div id="info-durasi-atas" style="padding: 9px 12px; background: #fff; border: 1px solid #cbd5e1; border-radius: 8px; font-size: 14px; font-weight: 700;">1 Malam</div>
+            <label for="tgl-checkout">Tanggal Check-Out</label>
+            <input type="date" id="tgl-checkout" required />
           </div>
         </div>
         <div id="date-warning" style="color: var(--merah); font-size: 13px; font-weight: 700; margin-top: 8px;" class="hidden"></div>
@@ -197,7 +206,7 @@
       <div class="legend">
         <span><i class="dot" style="background: var(--hijau);"></i>Hijau: FOR SALE / Kosong di tanggal terpilih</span>
         <span><i class="dot" style="background: var(--kuning);"></i>Kuning: CHECK IN / Terbooking di tanggal terpilih</span>
-        <span><i class="dot" style="background: var(--merah);"></i>Merah: CHECK OUT / BOOKED</span>
+        <span><i class="dot" style="background: var(--merah);"></i>Merah: NOT READY / Tidak tersedia</span>
       </div>
       <div class="sync-note" id="sync-status">Mode lokal (isi APPS_SCRIPT_URL untuk mengambil status real-time dari Google Sheet).</div>
 
@@ -404,8 +413,8 @@
     const btnLanjutFormEl = document.getElementById("btn-lanjut-form");
     const formBayarEl = document.getElementById("form-bayar");
     const tglCheckinEl = document.getElementById("tgl-checkin");
+    const durasiMalamEl = document.getElementById("durasi-malam");
     const tglCheckoutEl = document.getElementById("tgl-checkout");
-    const infoDurasiAtasEl = document.getElementById("info-durasi-atas");
     const dateWarningEl = document.getElementById("date-warning");
     const metodeEl = document.getElementById("metode-bayar");
     const boxBuktiEl = document.getElementById("box-bukti");
@@ -422,8 +431,9 @@
     }
 
     function addDaysYMD(ymd, days) {
+      if (!ymd || !/^\d{4}-\d{2}-\d{2}$/.test(ymd)) return "";
       const [y, m, d] = ymd.split("-").map(Number);
-      const dt = new Date(Date.UTC(y, m - 1, d + days));
+      const dt = new Date(Date.UTC(y, m - 1, d + Number(days || 1)));
       return dt.toISOString().split("T")[0];
     }
 
@@ -441,6 +451,7 @@
       const tomorrow = getLocalYMD(1);
       tglCheckinEl.min = today;
       tglCheckinEl.value = today;
+      durasiMalamEl.value = "1";
       tglCheckoutEl.min = tomorrow;
       tglCheckoutEl.value = tomorrow;
     }
@@ -449,18 +460,20 @@
       if (!ci || !co) return null;
       return activeBookings.find((b) => {
         if (String(b.nomor_kamar) !== String(nomorKamar)) return false;
-        // Bentrok jika rentang [ci, co) beririsan dengan [b.tgl_checkin, b.tgl_checkout)
         return ci < b.tgl_checkout && co > b.tgl_checkin;
       }) || null;
     }
 
-    function updateRingkasanForm() {
+    function syncDurasiDanHarga() {
       const ci = tglCheckinEl.value;
       const co = tglCheckoutEl.value;
       const malam = hitungMalam(ci, co);
       const btnSubmit = document.getElementById("btn-submit");
 
-      infoDurasiAtasEl.textContent = malam >= 1 ? `${malam} Malam` : "Pilih tanggal valid";
+      if (malam >= 1) {
+        const opt = Array.from(durasiMalamEl.options).find((o) => Number(o.value) === malam);
+        if (opt) durasiMalamEl.value = String(malam);
+      }
 
       if (malam < 1) {
         dateWarningEl.textContent = "Tanggal Check-Out harus minimal 1 hari setelah Tanggal Check-In.";
@@ -520,23 +533,20 @@
       const rStat = normalizeStatusText(room.room_status || room.status_kamar);
       const gabungan = `${avail} | ${rStat}`;
 
-      if (
-        gabungan.includes("CHECK OUT") ||
-        gabungan.includes("CHECKOUT") ||
-        gabungan.includes("NOT READY") ||
-        gabungan.includes("BOOKED")
-      ) {
+      if (gabungan.includes("NOT READY")) {
         return {
           color: "red",
-          label: gabungan.includes("CHECK OUT") || gabungan.includes("CHECKOUT") ? "CHECK OUT" : "BOOKED / NOT READY",
+          label: "NOT READY",
           bookedRange: "",
           clickable: false
         };
       }
 
-      // Cek apakah kamar ter-booking pada rentang tanggal Check-In & Check-Out yang sedang dipilih
       const ci = tglCheckinEl.value;
       const co = tglCheckoutEl.value;
+      const today = getLocalYMD(0);
+
+      // 1. Cek bentrok jadwal booking pada rentang tanggal terpilih (mis. tanggal 25)
       const bentrokTanggal = cariBookingBentrok(room.nomor_kamar, ci, co);
       if (bentrokTanggal) {
         return {
@@ -547,19 +557,22 @@
         };
       }
 
-      if (
+      // 2. Status CHECK IN / BOOKED dari sheet hanya mengunci jika tanggal Check-In terpilih adalah hari ini atau sudah lewat
+      if (ci && ci <= today && (
         gabungan.includes("CHECK IN") ||
         gabungan.includes("CHECKIN") ||
-        gabungan.includes("OCCUPIED")
-      ) {
+        gabungan.includes("OCCUPIED") ||
+        gabungan.includes("BOOKED")
+      )) {
         return {
           color: "yellow",
-          label: "CHECK IN",
+          label: gabungan.includes("CHECK IN") ? "CHECK IN" : "BOOKED",
           bookedRange: "",
           clickable: false
         };
       }
 
+      // Untuk tanggal mendatang (seperti tanggal 25) yang belum ada booking, kamar tampil HIJAU (FOR SALE)
       return {
         color: "green",
         label: "FOR SALE",
@@ -636,11 +649,11 @@
     function renderRooms() {
       const hargaFilter = filterHargaEl.value;
       const smokingFilter = filterSmokingEl.value;
-      selectedRoom = null;
-      boxFasilitasEl.classList.add("hidden");
-      formBayarEl.classList.add("hidden");
+      const prevRoomNo = selectedRoom ? String(selectedRoom.nomor_kamar) : null;
+      const wasFormOpen = !formBayarEl.classList.contains("hidden");
+      const wasFasilitasOpen = !boxFasilitasEl.classList.contains("hidden");
+
       roomGridEl.innerHTML = "";
-      updateRingkasanForm();
 
       const filtered = roomsData.filter((r) => {
         const matchHarga = hargaFilter === "ALL" || Number(r.harga) === Number(hargaFilter);
@@ -650,16 +663,24 @@
 
       if (filtered.length === 0) {
         roomGridEl.innerHTML = "<p style='color: var(--muted);'>Tidak ada kamar untuk filter ini.</p>";
+        selectedRoom = null;
+        boxFasilitasEl.classList.add("hidden");
+        formBayarEl.classList.add("hidden");
         return;
       }
+
+      let stillSelectedRoom = null;
 
       filtered.forEach((room) => {
         const state = getRoomVisualState(room);
         const canSelect = state.color === "green" && state.clickable;
         const smokeType = getSmokingType(room);
         const smokeClass = smokeType === "SMOKING ROOM" ? "smoking" : "non-smoking";
+        const isCurrentSelected = canSelect && prevRoomNo && String(room.nomor_kamar) === prevRoomNo;
+        if (isCurrentSelected) stillSelectedRoom = room;
+
         const tile = document.createElement("div");
-        tile.className = `room-tile state-${state.color}`;
+        tile.className = `room-tile state-${state.color}${isCurrentSelected ? " selected" : ""}`;
         tile.setAttribute("aria-disabled", String(!canSelect));
         tile.innerHTML = `
           <div class="room-number-pill">${room.nomor_kamar}</div>
@@ -682,34 +703,59 @@
             const facilities = getRoomFacilities(room);
             daftarFasilitasEl.innerHTML = facilities.map((f) => `<li>${f}</li>`).join("");
             boxFasilitasEl.classList.remove("hidden");
+            syncDurasiDanHarga();
             boxFasilitasEl.scrollIntoView({ behavior: "smooth", block: "nearest" });
           });
         }
         roomGridEl.appendChild(tile);
       });
+
+      if (stillSelectedRoom) {
+        selectedRoom = stillSelectedRoom;
+        if (wasFasilitasOpen) boxFasilitasEl.classList.remove("hidden");
+        if (wasFormOpen) {
+          const smokeType = getSmokingType(selectedRoom);
+          document.getElementById("sum-kamar").textContent = `Room ${selectedRoom.nomor_kamar} - ${selectedRoom.nama_kamar} (${selectedRoom.kode_kamar}) [${smokeType}]`;
+          formBayarEl.classList.remove("hidden");
+        }
+      } else {
+        selectedRoom = null;
+        boxFasilitasEl.classList.add("hidden");
+        formBayarEl.classList.add("hidden");
+      }
+
+      syncDurasiDanHarga();
     }
 
-    function onTanggalBerubah() {
+    tglCheckinEl.addEventListener("change", () => {
       const ci = tglCheckinEl.value;
-      const co = tglCheckoutEl.value;
-      if (ci) {
-        const minCo = addDaysYMD(ci, 1);
-        tglCheckoutEl.min = minCo;
-        if (!co || co <= ci) {
-          tglCheckoutEl.value = minCo;
-        }
+      if (ci && /^\d{4}-\d{2}-\d{2}$/.test(ci)) {
+        const malamDipilih = Math.max(1, Number(durasiMalamEl.value) || 1);
+        tglCheckoutEl.min = addDaysYMD(ci, 1);
+        tglCheckoutEl.value = addDaysYMD(ci, malamDipilih);
       }
       renderRooms();
-    }
+    });
 
-    tglCheckinEl.addEventListener("change", onTanggalBerubah);
-    tglCheckoutEl.addEventListener("change", renderRooms);
+    durasiMalamEl.addEventListener("change", () => {
+      const ci = tglCheckinEl.value;
+      const malamDipilih = Math.max(1, Number(durasiMalamEl.value) || 1);
+      if (ci && /^\d{4}-\d{2}-\d{2}$/.test(ci)) {
+        tglCheckoutEl.min = addDaysYMD(ci, 1);
+        tglCheckoutEl.value = addDaysYMD(ci, malamDipilih);
+      }
+      renderRooms();
+    });
+
+    tglCheckoutEl.addEventListener("change", () => {
+      renderRooms();
+    });
 
     btnLanjutFormEl.addEventListener("click", () => {
       if (!selectedRoom || getRoomVisualState(selectedRoom).color !== "green") return;
       const smokeType = getSmokingType(selectedRoom);
       document.getElementById("sum-kamar").textContent = `Room ${selectedRoom.nomor_kamar} - ${selectedRoom.nama_kamar} (${selectedRoom.kode_kamar}) [${smokeType}]`;
-      updateRingkasanForm();
+      syncDurasiDanHarga();
       formBayarEl.classList.remove("hidden");
       formBayarEl.scrollIntoView({ behavior: "smooth", block: "nearest" });
     });
