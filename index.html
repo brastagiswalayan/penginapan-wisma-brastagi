@@ -33,9 +33,14 @@
       background: var(--card); border-radius: 12px; padding: 20px;
       box-shadow: 0 2px 10px rgba(0,0,0,0.06); margin-bottom: 20px;
     }
+    .date-bar {
+      background: #f1f5f9; border: 1px solid #cbd5e1; border-radius: 10px;
+      padding: 14px; margin-bottom: 16px;
+    }
+    .date-bar-title { font-size: 13px; font-weight: 800; margin-bottom: 10px; color: #0f172a; }
+    .date-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 12px; align-items: end; }
     .top-bar { display: flex; flex-wrap: wrap; gap: 14px; align-items: end; justify-content: space-between; }
     .filters { display: flex; flex-wrap: wrap; gap: 12px; align-items: end; }
-    .date-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); gap: 12px; margin: 14px 0; }
     label { display: block; font-size: 13px; font-weight: 600; margin-bottom: 5px; }
     input, select {
       width: 100%; padding: 9px 12px; border: 1px solid #cbd5e1;
@@ -44,7 +49,7 @@
     .legend { display: flex; gap: 16px; flex-wrap: wrap; margin-top: 14px; font-size: 13px; font-weight: 600; }
     .dot { display: inline-block; width: 12px; height: 12px; border-radius: 50%; margin-right: 6px; vertical-align: middle; flex-shrink: 0; }
     .room-grid {
-      display: grid; grid-template-columns: repeat(auto-fill, minmax(175px, 1fr));
+      display: grid; grid-template-columns: repeat(auto-fill, minmax(180px, 1fr));
       gap: 12px; margin-top: 16px;
     }
     .room-tile {
@@ -75,6 +80,10 @@
     .state-green .room-status-text { color: #15803d; }
     .state-yellow .room-status-text { color: #a16207; }
     .state-red .room-status-text { color: #b91c1c; }
+    .booked-date-tag {
+      display: block; margin-top: 4px; font-size: 10px; font-weight: 700;
+      color: #92400e; background: #fde68a; padding: 2px 6px; border-radius: 5px;
+    }
     .smoke-badge {
       display: inline-block; margin-top: 6px; padding: 2px 7px; border-radius: 6px;
       font-size: 10px; font-weight: 800; letter-spacing: 0.2px;
@@ -132,13 +141,33 @@
       <h1>PENGINAPAN WISMA BRASTAGI FLAMBOYAN</h1>
       <p class="hero-subtitle">ONLINE BOOKING PENGINAPAN. SEMAKIN MUDAH MEMESAN KAMAR TANPA HARUS MENUJU KE TEMPAT PENGINAPAN.</p>
       <ul class="color-guide">
-        <li style="color: #15803d;"><i class="dot" style="background: var(--hijau);"></i>WARNA HIJAU BERARTI KAMAR YANG MASIH BISA DIPESAN</li>
-        <li style="color: #a16207;"><i class="dot" style="background: var(--kuning);"></i>WARNA KUNING BERARTI KAMAR SEDANG DALAM PESANAN</li>
+        <li style="color: #15803d;"><i class="dot" style="background: var(--hijau);"></i>WARNA HIJAU BERARTI KAMAR YANG MASIH BISA DIPESAN PADA TANGGAL TERPILIH</li>
+        <li style="color: #a16207;"><i class="dot" style="background: var(--kuning);"></i>WARNA KUNING BERARTI KAMAR SEDANG DALAM PESANAN / TERBOOKING PADA TANGGAL TERPILIH</li>
         <li style="color: #b91c1c;"><i class="dot" style="background: var(--merah);"></i>WARNA MERAH BERARTI KAMAR SEDANG TIDAK TERSEDIA</li>
       </ul>
     </div>
 
     <div class="card" id="step-booking">
+      <!-- Pemilih Tanggal Check-In & Check-Out Utama -->
+      <div class="date-bar">
+        <div class="date-bar-title">Pilih Tanggal Menginap (Kamar yang ter-booking pada tanggal terpilih akan otomatis ditandai & dikunci)</div>
+        <div class="date-grid">
+          <div>
+            <label for="tgl-checkin">Tanggal Check-In</label>
+            <input type="date" id="tgl-checkin" required />
+          </div>
+          <div>
+            <label for="tgl-checkout">Tanggal Check-Out</label>
+            <input type="date" id="tgl-checkout" required />
+          </div>
+          <div>
+            <label>Durasi Menginap</label>
+            <div id="info-durasi-atas" style="padding: 9px 12px; background: #fff; border: 1px solid #cbd5e1; border-radius: 8px; font-size: 14px; font-weight: 700;">1 Malam</div>
+          </div>
+        </div>
+        <div id="date-warning" style="color: var(--merah); font-size: 13px; font-weight: 700; margin-top: 8px;" class="hidden"></div>
+      </div>
+
       <div class="top-bar">
         <div class="filters">
           <div>
@@ -166,9 +195,9 @@
       </div>
 
       <div class="legend">
-        <span><i class="dot" style="background: var(--hijau);"></i>Hijau: FOR SALE (Bisa dipesan)</span>
-        <span><i class="dot" style="background: var(--kuning);"></i>Kuning: CHECK IN (Tidak bisa diklik)</span>
-        <span><i class="dot" style="background: var(--merah);"></i>Merah: CHECK OUT / BOOKED (Tidak bisa diklik)</span>
+        <span><i class="dot" style="background: var(--hijau);"></i>Hijau: FOR SALE / Kosong di tanggal terpilih</span>
+        <span><i class="dot" style="background: var(--kuning);"></i>Kuning: CHECK IN / Terbooking di tanggal terpilih</span>
+        <span><i class="dot" style="background: var(--merah);"></i>Merah: CHECK OUT / BOOKED</span>
       </div>
       <div class="sync-note" id="sync-status">Mode lokal (isi APPS_SCRIPT_URL untuk mengambil status real-time dari Google Sheet).</div>
 
@@ -189,18 +218,6 @@
         <div class="checkout-note">
           Info Check-In & Check-Out: Tamu dapat memilih menginap 1 malam, 2 malam, atau lebih. Waktu Check-Out maksimal pukul <strong>12.00 siang</strong> pada tanggal Check-Out (status kamar otomatis kembali tersedia pukul 12.00 siang).
         </div>
-
-        <div class="date-grid">
-          <div>
-            <label for="tgl-checkin">Tanggal Check-In</label>
-            <input type="date" id="tgl-checkin" required />
-          </div>
-          <div>
-            <label for="tgl-checkout">Tanggal Check-Out</label>
-            <input type="date" id="tgl-checkout" required />
-          </div>
-        </div>
-        <div id="date-warning" style="color: var(--merah); font-size: 13px; font-weight: 700; margin-bottom: 10px;" class="hidden"></div>
 
         <div class="summary-line"><span>Room Dipilih:</span><strong id="sum-kamar">-</strong></div>
         <div class="summary-line"><span>Tarif Per Malam:</span><strong id="sum-tarif">Rp 0</strong></div>
@@ -388,6 +405,7 @@
     const formBayarEl = document.getElementById("form-bayar");
     const tglCheckinEl = document.getElementById("tgl-checkin");
     const tglCheckoutEl = document.getElementById("tgl-checkout");
+    const infoDurasiAtasEl = document.getElementById("info-durasi-atas");
     const dateWarningEl = document.getElementById("date-warning");
     const metodeEl = document.getElementById("metode-bayar");
     const boxBuktiEl = document.getElementById("box-bukti");
@@ -427,52 +445,45 @@
       tglCheckoutEl.value = tomorrow;
     }
 
-    function cekBentrokTanggal(nomorKamar, ci, co) {
+    function cariBookingBentrok(nomorKamar, ci, co) {
+      if (!ci || !co) return null;
       return activeBookings.find((b) => {
         if (String(b.nomor_kamar) !== String(nomorKamar)) return false;
         // Bentrok jika rentang [ci, co) beririsan dengan [b.tgl_checkin, b.tgl_checkout)
         return ci < b.tgl_checkout && co > b.tgl_checkin;
-      });
+      }) || null;
     }
 
-    function updateRingkasanHargaDanTanggal() {
-      if (!selectedRoom) return;
+    function updateRingkasanForm() {
       const ci = tglCheckinEl.value;
       const co = tglCheckoutEl.value;
-
-      if (ci) {
-        const minCo = addDaysYMD(ci, 1);
-        tglCheckoutEl.min = minCo;
-        if (!co || co <= ci) {
-          tglCheckoutEl.value = minCo;
-        }
-      }
-
-      const finalCi = tglCheckinEl.value;
-      const finalCo = tglCheckoutEl.value;
-      const malam = hitungMalam(finalCi, finalCo);
+      const malam = hitungMalam(ci, co);
       const btnSubmit = document.getElementById("btn-submit");
+
+      infoDurasiAtasEl.textContent = malam >= 1 ? `${malam} Malam` : "Pilih tanggal valid";
 
       if (malam < 1) {
         dateWarningEl.textContent = "Tanggal Check-Out harus minimal 1 hari setelah Tanggal Check-In.";
         dateWarningEl.classList.remove("hidden");
-        btnSubmit.disabled = true;
+        if (btnSubmit) btnSubmit.disabled = true;
         return;
       }
 
-      const bentrok = cekBentrokTanggal(selectedRoom.nomor_kamar, finalCi, finalCo);
+      dateWarningEl.classList.add("hidden");
+      if (!selectedRoom) return;
+
+      const bentrok = cariBookingBentrok(selectedRoom.nomor_kamar, ci, co);
       if (bentrok) {
-        dateWarningEl.textContent = `Kamar ${selectedRoom.nomor_kamar} sudah terpesan pada ${bentrok.tgl_checkin} s/d ${bentrok.tgl_checkout}. Silakan pilih tanggal lain atau kamar lain.`;
+        dateWarningEl.textContent = `Kamar ${selectedRoom.nomor_kamar} sudah terpesan pada ${bentrok.tgl_checkin} s/d ${bentrok.tgl_checkout}. Silakan pilih tanggal lain atau kamar hijau lainnya.`;
         dateWarningEl.classList.remove("hidden");
-        btnSubmit.disabled = true;
+        if (btnSubmit) btnSubmit.disabled = true;
       } else {
-        dateWarningEl.classList.add("hidden");
-        btnSubmit.disabled = false;
+        if (btnSubmit) btnSubmit.disabled = false;
       }
 
       const total = malam * selectedRoom.harga;
       document.getElementById("sum-tarif").textContent = `${formatRp(selectedRoom.harga)} / malam`;
-      document.getElementById("sum-malam").textContent = `${malam} malam (${finalCi} s/d ${finalCo})`;
+      document.getElementById("sum-malam").textContent = `${malam} malam (${ci} s/d ${co})`;
       document.getElementById("sum-total").textContent = formatRp(total);
     }
 
@@ -518,6 +529,20 @@
         return {
           color: "red",
           label: gabungan.includes("CHECK OUT") || gabungan.includes("CHECKOUT") ? "CHECK OUT" : "BOOKED / NOT READY",
+          bookedRange: "",
+          clickable: false
+        };
+      }
+
+      // Cek apakah kamar ter-booking pada rentang tanggal Check-In & Check-Out yang sedang dipilih
+      const ci = tglCheckinEl.value;
+      const co = tglCheckoutEl.value;
+      const bentrokTanggal = cariBookingBentrok(room.nomor_kamar, ci, co);
+      if (bentrokTanggal) {
+        return {
+          color: "yellow",
+          label: "TERBOOKING TGL TERPILIH",
+          bookedRange: `${bentrokTanggal.tgl_checkin} s/d ${bentrokTanggal.tgl_checkout}`,
           clickable: false
         };
       }
@@ -530,6 +555,7 @@
         return {
           color: "yellow",
           label: "CHECK IN",
+          bookedRange: "",
           clickable: false
         };
       }
@@ -537,6 +563,7 @@
       return {
         color: "green",
         label: "FOR SALE",
+        bookedRange: "",
         clickable: true
       };
     }
@@ -586,7 +613,7 @@
         renderRooms();
         return;
       }
-      syncStatusEl.textContent = "Melakukan refresh data kamar dari Google Sheet...";
+      syncStatusEl.textContent = "Melakukan refresh data kamar & jadwal booking dari Google Sheet...";
       try {
         const sep = APPS_SCRIPT_URL.includes("?") ? "&" : "?";
         const res = await fetch(`${APPS_SCRIPT_URL}${sep}t=${Date.now()}`);
@@ -595,7 +622,7 @@
         activeBookings = Array.isArray(json.activeBookings) ? json.activeBookings : [];
         if (list.length > 0) {
           roomsData = mergeSheetRooms(list);
-          syncStatusEl.textContent = `Data diperbarui (${new Date().toLocaleTimeString("id-ID")}).`;
+          syncStatusEl.textContent = `Data diperbarui (${new Date().toLocaleTimeString("id-ID")}) — ${activeBookings.length} jadwal booking aktif dimuat.`;
         } else {
           syncStatusEl.textContent = "Sheet tidak mengembalikan data kamar; menggunakan data bawaan.";
         }
@@ -613,6 +640,7 @@
       boxFasilitasEl.classList.add("hidden");
       formBayarEl.classList.add("hidden");
       roomGridEl.innerHTML = "";
+      updateRingkasanForm();
 
       const filtered = roomsData.filter((r) => {
         const matchHarga = hargaFilter === "ALL" || Number(r.harga) === Number(hargaFilter);
@@ -636,6 +664,7 @@
         tile.innerHTML = `
           <div class="room-number-pill">${room.nomor_kamar}</div>
           <div class="room-status-text">${state.label}</div>
+          ${state.bookedRange ? `<span class="booked-date-tag">Booked: ${state.bookedRange}</span>` : ""}
           <div><span class="smoke-badge ${smokeClass}">${smokeType}</span></div>
           <div style="font-size: 12px; font-weight: 700; margin-top: 6px;">${room.nama_kamar} (${room.kode_kamar})</div>
           <div style="font-size: 13px; font-weight: 600; margin-top: 2px;">${formatRp(room.harga)} / malam</div>
@@ -660,18 +689,30 @@
       });
     }
 
+    function onTanggalBerubah() {
+      const ci = tglCheckinEl.value;
+      const co = tglCheckoutEl.value;
+      if (ci) {
+        const minCo = addDaysYMD(ci, 1);
+        tglCheckoutEl.min = minCo;
+        if (!co || co <= ci) {
+          tglCheckoutEl.value = minCo;
+        }
+      }
+      renderRooms();
+    }
+
+    tglCheckinEl.addEventListener("change", onTanggalBerubah);
+    tglCheckoutEl.addEventListener("change", renderRooms);
+
     btnLanjutFormEl.addEventListener("click", () => {
       if (!selectedRoom || getRoomVisualState(selectedRoom).color !== "green") return;
       const smokeType = getSmokingType(selectedRoom);
-      setDefaultDates();
       document.getElementById("sum-kamar").textContent = `Room ${selectedRoom.nomor_kamar} - ${selectedRoom.nama_kamar} (${selectedRoom.kode_kamar}) [${smokeType}]`;
-      updateRingkasanHargaDanTanggal();
+      updateRingkasanForm();
       formBayarEl.classList.remove("hidden");
       formBayarEl.scrollIntoView({ behavior: "smooth", block: "nearest" });
     });
-
-    tglCheckinEl.addEventListener("change", updateRingkasanHargaDanTanggal);
-    tglCheckoutEl.addEventListener("change", updateRingkasanHargaDanTanggal);
 
     metodeEl.addEventListener("change", () => {
       const metode = metodeEl.value;
@@ -710,7 +751,7 @@
         return;
       }
 
-      if (cekBentrokTanggal(selectedRoom.nomor_kamar, tglCheckin, tglCheckout)) {
+      if (cariBookingBentrok(selectedRoom.nomor_kamar, tglCheckin, tglCheckout)) {
         alert("Tanggal yang dipilih bentrok dengan pesanan lain pada kamar ini.");
         return;
       }
