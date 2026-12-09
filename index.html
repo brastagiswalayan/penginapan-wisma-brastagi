@@ -118,6 +118,7 @@
       color: var(--hijau); background: #ffffff; border: 1px solid #86efac;
       padding: 8px 16px; border-radius: 10px;
     }
+    .sync-note { font-size: 12px; color: var(--muted); margin-top: 8px; }
   </style>
 </head>
 <body>
@@ -164,6 +165,7 @@
         <span><i class="dot" style="background: var(--kuning);"></i>Kuning: CHECK IN</span>
         <span><i class="dot" style="background: var(--merah);"></i>Merah: CHECK OUT / BOOKED</span>
       </div>
+      <div class="sync-note" id="sync-status">Mode lokal (isi APPS_SCRIPT_URL untuk mengambil status real-time dari Google Sheet).</div>
 
       <div class="room-grid" id="room-grid"></div>
 
@@ -315,7 +317,6 @@
       "FREE COFFEE SACHET UNTUK 2 ORANG"
     ];
 
-    // Rincian fasilitas berdasarkan harga kamar (300.000 & 250.000 disamakan)
     const FASILITAS_PER_HARGA = {
       150000: FASILITAS_150K,
       200000: FASILITAS_200K,
@@ -364,9 +365,18 @@
     const boxBuktiEl = document.getElementById("box-bukti");
     const infoRekeningEl = document.getElementById("info-rekening");
     const buktiInputEl = document.getElementById("bukti-transfer");
+    const syncStatusEl = document.getElementById("sync-status");
 
     const today = new Date().toISOString().split("T")[0];
     const tomorrow = new Date(Date.now() + 86400000).toISOString().split("T")[0];
+
+    function normalizeStatusText(val) {
+      return String(val || "")
+        .toUpperCase()
+        .replace(/[-_]+/g, " ")
+        .replace(/\s+/g, " ")
+        .trim();
+    }
 
     function getSmokingType(room) {
       const no = String(room.nomor_kamar || "").trim();
@@ -389,17 +399,25 @@
     }
 
     function getRoomVisualState(room) {
-      const avail = (room.availability || "").toUpperCase();
-      const rStat = (room.room_status || "").toUpperCase();
+      const avail = normalizeStatusText(room.availability || room.status_ketersediaan || room.status);
+      const rStat = normalizeStatusText(room.room_status || room.status_kamar);
 
-      if (avail === "CHECK OUT" || rStat === "BOOKED" || rStat === "NOT READY") {
+      if (
+        avail === "CHECK OUT" ||
+        avail === "CHECKOUT" ||
+        avail === "BOOKED" ||
+        avail === "NOT READY" ||
+        rStat === "BOOKED" ||
+        rStat === "NOT READY" ||
+        rStat === "CHECK OUT"
+      ) {
         return {
           color: "red",
-          label: avail === "CHECK OUT" ? "CHECK OUT" : "BOOKED / NOT READY",
+          label: avail === "CHECK OUT" || avail === "CHECKOUT" ? "CHECK OUT" : "BOOKED / NOT READY",
           clickable: false
         };
       }
-      if (avail === "CHECK IN") {
+      if (avail === "CHECK IN" || avail === "CHECKIN" || rStat === "CHECK IN") {
         return { color: "yellow", label: "CHECK IN", clickable: false };
       }
       return { color: "green", label: "FOR SALE", clickable: true };
@@ -414,41 +432,57 @@
       return "PSN-" + acak;
     }
 
+    function parseHargaSheet(val) {
+      if (typeof val === "number") return val;
+      const digits = String(val || "").replace(/[^0-9]/g, "");
+      return Number(digits) || 0;
+    }
+
     function mergeSheetRooms(sheetRooms) {
       const mapSheet = new Map();
       (sheetRooms || []).forEach((item) => {
-        if (item.nomor_kamar) {
-          mapSheet.set(String(item.nomor_kamar).trim(), item);
+        const noKamar = item.nomor_kamar ?? item.no_kamar ?? item.kamar ?? item.room;
+        if (noKamar !== undefined && noKamar !== null && String(noKamar).trim() !== "") {
+          mapSheet.set(String(noKamar).trim(), item);
         }
       });
 
       return DAFTAR_22_ROOM.map((base) => {
         const match = mapSheet.get(String(base.nomor_kamar));
         if (!match) return { ...base };
+        const parsedHarga = parseHargaSheet(match.harga ?? match.tarif ?? match.price);
         return {
           ...base,
           kode_kamar: match.kode_kamar || base.kode_kamar,
           nama_kamar: match.nama_kamar || base.nama_kamar,
-          availability: match.availability || base.availability,
-          room_status: match.room_status || base.room_status,
-          harga: Number(match.harga) > 0 ? Number(match.harga) : base.harga
+          availability: match.availability ?? match.status_ketersediaan ?? match.status ?? base.availability,
+          room_status: match.room_status ?? match.status_kamar ?? base.room_status,
+          harga: parsedHarga > 0 ? parsedHarga : base.harga
         };
       });
     }
 
     async function loadFromSheet() {
       if (!APPS_SCRIPT_URL) {
+        syncStatusEl.textContent = "Mode lokal: APPS_SCRIPT_URL belum diisi sehingga status mengikuti data bawaan.";
         renderRooms();
         return;
       }
+      syncStatusEl.textContent = "Menyinkronkan data kamar dari Google Sheet...";
       try {
-        const res = await fetch(APPS_SCRIPT_URL);
+        const sep = APPS_SCRIPT_URL.includes("?") ? "&" : "?";
+        const res = await fetch(`${APPS_SCRIPT_URL}${sep}t=${Date.now()}`);
         const json = await res.json();
-        if (Array.isArray(json.rooms) && json.rooms.length > 0) {
-          roomsData = mergeSheetRooms(json.rooms);
+        const list = Array.isArray(json.rooms) ? json.rooms : Array.isArray(json) ? json : [];
+        if (list.length > 0) {
+          roomsData = mergeSheetRooms(list);
+          syncStatusEl.textContent = `Tersinkron dengan Google Sheet (${new Date().toLocaleTimeString("id-ID")}).`;
+        } else {
+          syncStatusEl.textContent = "Sheet tidak mengembalikan data kamar; menggunakan data bawaan.";
         }
       } catch (err) {
         console.error(err);
+        syncStatusEl.textContent = "Gagal mengambil data dari Google Sheet (cek URL Web App / izin akses Anyone).";
       }
       renderRooms();
     }
@@ -493,7 +527,6 @@
             tile.classList.add("selected");
             selectedRoom = room;
 
-            // Sembunyikan form terlebih dahulu agar user membaca fasilitas dulu
             formBayarEl.classList.add("hidden");
             fasilitasJudulKamarEl.textContent = `${room.nomor_kamar} - ${room.nama_kamar} (${formatRp(room.harga)} / malam)`;
             const facilities = getRoomFacilities(room);
