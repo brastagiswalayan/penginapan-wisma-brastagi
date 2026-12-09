@@ -48,17 +48,17 @@
     }
     .room-tile {
       border-radius: 10px; padding: 12px; border: 2px solid transparent;
-      transition: transform 0.12s, box-shadow 0.12s;
+      transition: transform 0.12s, box-shadow 0.12s; user-select: none;
     }
     .room-tile.state-green {
       background: var(--hijau-bg); border-color: var(--hijau); cursor: pointer;
     }
     .room-tile.state-green:hover { transform: translateY(-2px); box-shadow: 0 4px 10px rgba(22,163,74,0.18); }
     .room-tile.state-yellow {
-      background: var(--kuning-bg); border-color: var(--kuning); cursor: not-allowed; opacity: 0.94;
+      background: var(--kuning-bg); border-color: var(--kuning); cursor: not-allowed; opacity: 0.92; pointer-events: none;
     }
     .room-tile.state-red {
-      background: var(--merah-bg); border-color: var(--merah); cursor: not-allowed; opacity: 0.9;
+      background: var(--merah-bg); border-color: var(--merah); cursor: not-allowed; opacity: 0.9; pointer-events: none;
     }
     .room-tile.selected {
       outline: 3px solid var(--biru); border-color: var(--biru); background: #eff6ff;
@@ -161,9 +161,9 @@
       </div>
 
       <div class="legend">
-        <span><i class="dot" style="background: var(--hijau);"></i>Hijau: FOR SALE</span>
-        <span><i class="dot" style="background: var(--kuning);"></i>Kuning: CHECK IN</span>
-        <span><i class="dot" style="background: var(--merah);"></i>Merah: CHECK OUT / BOOKED</span>
+        <span><i class="dot" style="background: var(--hijau);"></i>Hijau: FOR SALE (Bisa dipesan)</span>
+        <span><i class="dot" style="background: var(--kuning);"></i>Kuning: CHECK IN (Tidak bisa diklik)</span>
+        <span><i class="dot" style="background: var(--merah);"></i>Merah: CHECK OUT / BOOKED (Tidak bisa diklik)</span>
       </div>
       <div class="sync-note" id="sync-status">Mode lokal (isi APPS_SCRIPT_URL untuk mengambil status real-time dari Google Sheet).</div>
 
@@ -324,25 +324,25 @@
       300000: FASILITAS_250K_300K
     };
 
-    // Daftar pasti 22 room beserta tarif terbarunya
+    // Contoh data awal 22 room (akan tertimpa data Sheet jika APPS_SCRIPT_URL diisi)
     const DAFTAR_22_ROOM = [
       { no: 1, kode_kamar: "SG", nama_kamar: "MT SINABUNG", nomor_kamar: "202", availability: "FOR SALE", room_status: "READY", harga: 200000 },
-      { no: 2, kode_kamar: "SG", nama_kamar: "MT SINABUNG", nomor_kamar: "205", availability: "FOR SALE", room_status: "READY", harga: 200000 },
+      { no: 2, kode_kamar: "SG", nama_kamar: "MT SINABUNG", nomor_kamar: "205", availability: "CHECK IN", room_status: "OCCUPIED", harga: 200000 },
       { no: 3, kode_kamar: "ST", nama_kamar: "MT SINABUNG", nomor_kamar: "206", availability: "FOR SALE", room_status: "READY", harga: 200000 },
-      { no: 4, kode_kamar: "ST", nama_kamar: "MT SINABUNG", nomor_kamar: "207", availability: "FOR SALE", room_status: "READY", harga: 200000 },
+      { no: 4, kode_kamar: "ST", nama_kamar: "MT SINABUNG", nomor_kamar: "207", availability: "CHECK OUT", room_status: "BOOKED", harga: 200000 },
       { no: 5, kode_kamar: "ST", nama_kamar: "MT SINABUNG", nomor_kamar: "208", availability: "FOR SALE", room_status: "READY", harga: 200000 },
-      { no: 6, kode_kamar: "SP", nama_kamar: "MT SINABUNG", nomor_kamar: "209", availability: "FOR SALE", room_status: "READY", harga: 200000 },
+      { no: 6, kode_kamar: "SP", nama_kamar: "MT SINABUNG", nomor_kamar: "209", availability: "CHECK IN", room_status: "OCCUPIED", harga: 200000 },
       { no: 7, kode_kamar: "SP", nama_kamar: "MT SINABUNG", nomor_kamar: "210", availability: "FOR SALE", room_status: "READY", harga: 300000 },
       { no: 8, kode_kamar: "SP", nama_kamar: "MT SINABUNG", nomor_kamar: "211", availability: "FOR SALE", room_status: "READY", harga: 150000 },
-      { no: 9, kode_kamar: "DE", nama_kamar: "MT SINABUNG", nomor_kamar: "212", availability: "FOR SALE", room_status: "READY", harga: 150000 },
+      { no: 9, kode_kamar: "DE", nama_kamar: "MT SINABUNG", nomor_kamar: "212", availability: "CHECK OUT", room_status: "NOT READY", harga: 150000 },
       { no: 10, kode_kamar: "DE", nama_kamar: "MT SINABUNG", nomor_kamar: "215", availability: "FOR SALE", room_status: "READY", harga: 200000 },
       { no: 11, kode_kamar: "DE", nama_kamar: "MT SINABUNG", nomor_kamar: "216", availability: "FOR SALE", room_status: "READY", harga: 200000 },
       { no: 12, kode_kamar: "DE", nama_kamar: "MT SINABUNG", nomor_kamar: "218", availability: "FOR SALE", room_status: "READY", harga: 300000 },
       { no: 13, kode_kamar: "SG", nama_kamar: "MT SIBAYAK", nomor_kamar: "805", availability: "FOR SALE", room_status: "READY", harga: 150000 },
-      { no: 14, kode_kamar: "SG", nama_kamar: "MT SIBAYAK", nomor_kamar: "802", availability: "FOR SALE", room_status: "READY", harga: 200000 },
+      { no: 14, kode_kamar: "SG", nama_kamar: "MT SIBAYAK", nomor_kamar: "802", availability: "CHECK IN", room_status: "OCCUPIED", harga: 200000 },
       { no: 15, kode_kamar: "ST", nama_kamar: "MT SIBAYAK", nomor_kamar: "806", availability: "FOR SALE", room_status: "READY", harga: 200000 },
       { no: 16, kode_kamar: "ST", nama_kamar: "MT SIBAYAK", nomor_kamar: "807", availability: "FOR SALE", room_status: "READY", harga: 200000 },
-      { no: 17, kode_kamar: "ST", nama_kamar: "MT SIBAYAK", nomor_kamar: "808", availability: "FOR SALE", room_status: "READY", harga: 300000 },
+      { no: 17, kode_kamar: "ST", nama_kamar: "MT SIBAYAK", nomor_kamar: "808", availability: "CHECK OUT", room_status: "BOOKED", harga: 300000 },
       { no: 18, kode_kamar: "SP", nama_kamar: "MT SIBAYAK", nomor_kamar: "809", availability: "FOR SALE", room_status: "READY", harga: 200000 },
       { no: 19, kode_kamar: "SP", nama_kamar: "MT SIBAYAK", nomor_kamar: "810", availability: "FOR SALE", room_status: "READY", harga: 200000 },
       { no: 20, kode_kamar: "SP", nama_kamar: "MT SIBAYAK", nomor_kamar: "811", availability: "FOR SALE", room_status: "READY", harga: 200000 },
@@ -398,6 +398,7 @@
       return [getSmokingType(room), ...baseFacilities];
     }
 
+    // Hanya FOR SALE yang hijau dan bisa diklik; CHECK IN kuning & CHECK OUT/BOOKED merah tidak bisa diklik
     function getRoomVisualState(room) {
       const avail = normalizeStatusText(room.availability || room.status_ketersediaan || room.status);
       const rStat = normalizeStatusText(room.room_status || room.status_kamar);
@@ -417,10 +418,13 @@
           clickable: false
         };
       }
-      if (avail === "CHECK IN" || avail === "CHECKIN" || rStat === "CHECK IN") {
+      if (avail === "CHECK IN" || avail === "CHECKIN" || rStat === "CHECK IN" || rStat === "OCCUPIED") {
         return { color: "yellow", label: "CHECK IN", clickable: false };
       }
-      return { color: "green", label: "FOR SALE", clickable: true };
+      if (avail === "FOR SALE" || avail === "AVAILABLE" || avail === "KOSONG") {
+        return { color: "green", label: "FOR SALE", clickable: true };
+      }
+      return { color: "red", label: avail || "TIDAK TERSEDIA", clickable: false };
     }
 
     function formatRp(n) {
@@ -464,7 +468,7 @@
 
     async function loadFromSheet() {
       if (!APPS_SCRIPT_URL) {
-        syncStatusEl.textContent = "Mode lokal: APPS_SCRIPT_URL belum diisi sehingga status mengikuti data bawaan.";
+        syncStatusEl.textContent = "Mode lokal: menampilkan contoh status FOR SALE (hijau), CHECK IN (kuning), dan CHECK OUT (merah).";
         renderRooms();
         return;
       }
@@ -508,10 +512,12 @@
 
       filtered.forEach((room) => {
         const state = getRoomVisualState(room);
+        const canSelect = state.color === "green" && state.clickable;
         const smokeType = getSmokingType(room);
         const smokeClass = smokeType === "SMOKING ROOM" ? "smoking" : "non-smoking";
         const tile = document.createElement("div");
         tile.className = `room-tile state-${state.color}`;
+        tile.setAttribute("aria-disabled", String(!canSelect));
         tile.innerHTML = `
           <div class="room-number-pill">${room.nomor_kamar}</div>
           <div class="room-status-text">${state.label}</div>
@@ -521,7 +527,7 @@
           <div style="font-size: 11px; color: #334155; margin-top: 2px;">Room: ${room.room_status}</div>
         `;
 
-        if (state.clickable) {
+        if (canSelect) {
           tile.addEventListener("click", () => {
             document.querySelectorAll(".room-tile").forEach((el) => el.classList.remove("selected"));
             tile.classList.add("selected");
@@ -540,7 +546,7 @@
     }
 
     btnLanjutFormEl.addEventListener("click", () => {
-      if (!selectedRoom) return;
+      if (!selectedRoom || getRoomVisualState(selectedRoom).color !== "green") return;
       const smokeType = getSmokingType(selectedRoom);
       document.getElementById("sum-kamar").textContent = `Room ${selectedRoom.nomor_kamar} - ${selectedRoom.nama_kamar} (${selectedRoom.kode_kamar}) [${smokeType}]`;
       document.getElementById("sum-malam").textContent = "1 malam";
@@ -575,7 +581,7 @@
 
     formBayarEl.addEventListener("submit", async (e) => {
       e.preventDefault();
-      if (!selectedRoom) return;
+      if (!selectedRoom || getRoomVisualState(selectedRoom).color !== "green") return;
 
       const wajibBukti = ["DANA", "GOPAY", "BSI"].includes(metodeEl.value);
       const file = buktiInputEl.files[0];
