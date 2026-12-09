@@ -398,33 +398,45 @@
       return [getSmokingType(room), ...baseFacilities];
     }
 
-    // Hanya FOR SALE yang hijau dan bisa diklik; CHECK IN kuning & CHECK OUT/BOOKED merah tidak bisa diklik
+    // Menentukan warna dan status klik:
+    // - Hijau (FOR SALE): bisa diklik
+    // - Kuning (CHECK IN): tidak bisa diklik
+    // - Merah (CHECK OUT / BOOKED / NOT READY): tidak bisa diklik
     function getRoomVisualState(room) {
       const avail = normalizeStatusText(room.availability || room.status_ketersediaan || room.status);
       const rStat = normalizeStatusText(room.room_status || room.status_kamar);
+      const gabungan = `${avail} | ${rStat}`;
 
       if (
-        avail === "CHECK OUT" ||
-        avail === "CHECKOUT" ||
-        avail === "BOOKED" ||
-        avail === "NOT READY" ||
-        rStat === "BOOKED" ||
-        rStat === "NOT READY" ||
-        rStat === "CHECK OUT"
+        gabungan.includes("CHECK OUT") ||
+        gabungan.includes("CHECKOUT") ||
+        gabungan.includes("NOT READY") ||
+        gabungan.includes("BOOKED")
       ) {
         return {
           color: "red",
-          label: avail === "CHECK OUT" || avail === "CHECKOUT" ? "CHECK OUT" : "BOOKED / NOT READY",
+          label: gabungan.includes("CHECK OUT") || gabungan.includes("CHECKOUT") ? "CHECK OUT" : "BOOKED / NOT READY",
           clickable: false
         };
       }
-      if (avail === "CHECK IN" || avail === "CHECKIN" || rStat === "CHECK IN" || rStat === "OCCUPIED") {
-        return { color: "yellow", label: "CHECK IN", clickable: false };
+
+      if (
+        gabungan.includes("CHECK IN") ||
+        gabungan.includes("CHECKIN") ||
+        gabungan.includes("OCCUPIED")
+      ) {
+        return {
+          color: "yellow",
+          label: "CHECK IN",
+          clickable: false
+        };
       }
-      if (avail === "FOR SALE" || avail === "AVAILABLE" || avail === "KOSONG") {
-        return { color: "green", label: "FOR SALE", clickable: true };
-      }
-      return { color: "red", label: avail || "TIDAK TERSEDIA", clickable: false };
+
+      return {
+        color: "green",
+        label: "FOR SALE",
+        clickable: true
+      };
     }
 
     function formatRp(n) {
