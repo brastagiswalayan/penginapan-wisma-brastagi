@@ -33,6 +33,11 @@
       background: var(--card); border-radius: 12px; padding: 20px;
       box-shadow: 0 2px 10px rgba(0,0,0,0.06); margin-bottom: 20px;
     }
+    .lookup-bar {
+      display: flex; flex-wrap: wrap; gap: 10px; align-items: end;
+      background: #eff6ff; border: 1px solid #bfdbfe; border-radius: 10px;
+      padding: 12px 14px; margin-bottom: 16px;
+    }
     .date-bar {
       background: #f1f5f9; border: 1px solid #cbd5e1; border-radius: 10px;
       padding: 14px; margin-bottom: 16px;
@@ -100,14 +105,15 @@
       font-size: 13px; font-weight: 700; color: #1e293b;
     }
     .btn {
-      background: var(--biru); color: #fff; border: none; padding: 11px 16px;
+      background: var(--biru); color: #fff; border: none; padding: 10px 16px;
       border-radius: 8px; font-weight: 600; font-size: 14px; cursor: pointer;
     }
     .btn:disabled { background: #94a3b8; cursor: not-allowed; }
     .btn-secondary { background: #475569; }
+    .btn-success { background: var(--hijau); }
     .btn-outline {
       background: #ffffff; color: var(--teks); border: 1px solid #cbd5e1;
-      padding: 8px 12px; border-radius: 8px; font-weight: 600; font-size: 13px; cursor: pointer;
+      padding: 9px 14px; border-radius: 8px; font-weight: 600; font-size: 13px; cursor: pointer;
     }
     .hidden { display: none; }
     .proof-box {
@@ -122,17 +128,82 @@
       background: #fefce8; border: 1px solid #fde047; color: #854d0e;
       border-radius: 8px; padding: 10px 12px; font-size: 12px; font-weight: 600; margin-bottom: 12px;
     }
-    .summary-line { display: flex; justify-content: space-between; margin: 6px 0; font-size: 14px; gap: 12px; }
-    .booking-pass {
-      border: 2px solid var(--hijau); background: #f0fdf4; border-radius: 12px; padding: 24px;
-    }
-    .kode-box { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; margin: 8px 0 16px; }
-    .kode-besar {
-      font-size: 28px; font-weight: 800; letter-spacing: 2px;
-      color: var(--hijau); background: #ffffff; border: 1px solid #86efac;
-      padding: 8px 16px; border-radius: 10px;
-    }
+    .summary-line { display: flex; justify-content: space-between; margin: 7px 0; font-size: 14px; gap: 12px; }
     .sync-note { font-size: 12px; color: var(--muted); margin-top: 8px; }
+
+    /* Styling Invoice & Print */
+    .invoice-box {
+      border: 1px solid #cbd5e1;
+      background: #ffffff;
+      border-radius: 12px;
+      padding: 24px;
+    }
+    .invoice-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      gap: 16px;
+      border-bottom: 2px solid #0f172a;
+      padding-bottom: 14px;
+      margin-bottom: 18px;
+      flex-wrap: wrap;
+    }
+    .invoice-title {
+      font-size: 22px;
+      font-weight: 800;
+      margin: 0;
+      letter-spacing: 0.5px;
+    }
+    .invoice-meta {
+      text-align: right;
+      font-size: 13px;
+      line-height: 1.6;
+    }
+    .invoice-table {
+      width: 100%;
+      border-collapse: collapse;
+      margin: 16px 0 18px;
+      font-size: 13px;
+    }
+    .invoice-table th,
+    .invoice-table td {
+      border: 1px solid #cbd5e1;
+      padding: 10px;
+      text-align: left;
+    }
+    .invoice-table th {
+      background: #f1f5f9;
+      font-weight: 700;
+    }
+    .text-right { text-align: right !important; }
+    .no-print {
+      margin-top: 18px;
+      display: flex;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+    @media print {
+      body {
+        background: #ffffff !important;
+        padding: 0 !important;
+      }
+      .container { max-width: 100% !important; }
+      .hero-header,
+      #step-booking,
+      .no-print {
+        display: none !important;
+      }
+      #step-receipt {
+        display: block !important;
+        box-shadow: none !important;
+        padding: 0 !important;
+        margin: 0 !important;
+      }
+      .invoice-box {
+        border: none !important;
+        padding: 0 !important;
+      }
+    }
   </style>
 </head>
 <body>
@@ -148,6 +219,17 @@
     </div>
 
     <div class="card" id="step-booking">
+      <!-- Cari & Cetak Ulang Invoice Berdasarkan Kode Pesanan -->
+      <div class="lookup-bar">
+        <div style="flex: 1; min-width: 220px;">
+          <label for="input-cari-kode">Sudah Punya Kode Pesanan? Cek / Cetak Ulang Invoice</label>
+          <input type="text" id="input-cari-kode" placeholder="Masukkan kode pesanan (contoh: PSN-123456)" />
+        </div>
+        <div>
+          <button type="button" class="btn btn-secondary" id="btn-cari-invoice">Buka & Print Invoice</button>
+        </div>
+      </div>
+
       <!-- Pemilih Tanggal Check-In, Durasi Malam & Check-Out -->
       <div class="date-bar">
         <div class="date-bar-title">Pilih Tanggal & Durasi Menginap (Bisa 1 malam, 2 malam, atau lebih)</div>
@@ -268,33 +350,67 @@
         </div>
 
         <div style="margin-top: 18px;">
-          <button type="submit" class="btn" id="btn-submit">Submit Pesanan & Terbitkan Kode Pesanan</button>
+          <button type="submit" class="btn" id="btn-submit">Submit Pesanan & Terbitkan Invoice</button>
         </div>
       </form>
     </div>
 
+    <!-- Halaman Invoice Siap Print -->
     <div class="card hidden" id="step-receipt">
-      <div class="booking-pass">
-        <div class="room-number-pill" style="background: var(--hijau); font-size: 12px;">PESANAN BERHASIL</div>
-        <p style="margin: 8px 0 0; font-size: 14px;">Kode Pesanan Anda (tunjukkan ke resepsionis saat check-in):</p>
-        <div class="kode-box">
-          <div class="kode-besar" id="out-kode">PSN-000000</div>
-          <button type="button" class="btn-outline" id="btn-copy-kode">Salin Kode Pesanan</button>
+      <div class="invoice-box" id="area-invoice">
+        <div class="invoice-header">
+          <div>
+            <h2 class="invoice-title">INVOICE PEMESANAN KAMAR</h2>
+            <div style="font-size: 14px; font-weight: 700; margin-top: 4px;">PENGINAPAN WISMA BRASTAGI FLAMBOYAN</div>
+            <div style="font-size: 12px; color: var(--muted);">Bukti Pemesanan & Tagihan Resmi Tamu</div>
+          </div>
+          <div class="invoice-meta">
+            <div><strong>Kode Pesanan:</strong> <span id="out-kode" style="color: var(--hijau); font-weight: 800;">PSN-000000</span></div>
+            <div><strong>Tanggal Terbit:</strong> <span id="inv-tanggal-cetak">-</span></div>
+            <div><strong>Status Pesanan:</strong> <span id="inv-status-pesanan">TERCATAT</span></div>
+          </div>
         </div>
 
-        <div class="summary-line"><span>Kode Pesanan:</span><strong id="out-kode-detail"></strong></div>
-        <div class="summary-line"><span>Nama KTP:</span><strong id="out-nama"></strong></div>
+        <div class="summary-line"><span>Nama Tamu (Sesuai KTP):</span><strong id="out-nama"></strong></div>
         <div class="summary-line"><span>Nomor KTP:</span><strong id="out-ktp"></strong></div>
         <div class="summary-line"><span>Nomor HP:</span><strong id="out-hp"></strong></div>
-        <div class="summary-line"><span>Room:</span><strong id="out-kamar"></strong></div>
-        <div class="summary-line"><span>Check-In & Check-Out:</span><strong id="out-tanggal"></strong></div>
-        <div class="summary-line"><span>Pembayaran:</span><strong id="out-metode"></strong></div>
-        <div class="summary-line"><span>Total:</span><strong id="out-total"></strong></div>
+        <div class="summary-line"><span>Tanggal Check-In & Check-Out:</span><strong id="out-tanggal"></strong></div>
+        <div class="summary-line"><span>Metode Pembayaran:</span><strong id="out-metode"></strong></div>
         <div class="summary-line"><span>Bukti Transfer:</span><strong id="out-bukti"></strong></div>
 
-        <div style="margin-top: 18px; display: flex; gap: 10px; flex-wrap: wrap;">
-          <button type="button" class="btn" onclick="window.print()">Cetak Bukti Pesanan</button>
-          <button type="button" class="btn btn-secondary" onclick="location.reload()">Pesan Room Lain</button>
+        <table class="invoice-table">
+          <thead>
+            <tr>
+              <th>Deskripsi Kamar</th>
+              <th class="text-right">Tarif / Malam</th>
+              <th class="text-right">Durasi</th>
+              <th class="text-right">Subtotal</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td id="inv-deskripsi-kamar">-</td>
+              <td class="text-right" id="inv-tarif-satuan">Rp 0</td>
+              <td class="text-right" id="inv-jumlah-malam">1 malam</td>
+              <td class="text-right" id="inv-subtotal">Rp 0</td>
+            </tr>
+          </tbody>
+          <tfoot>
+            <tr>
+              <th colspan="3" class="text-right">TOTAL TAGIHAN</th>
+              <th class="text-right" id="out-total" style="color: var(--hijau); font-size: 15px;">Rp 0</th>
+            </tr>
+          </tfoot>
+        </table>
+
+        <div class="checkout-note" style="margin-bottom: 0;">
+          Catatan: Tunjukkan kode pesanan / invoice ini kepada resepsionis saat check-in. Waktu Check-Out maksimal pukul <strong>12.00 WIB</strong> pada tanggal Check-Out.
+        </div>
+
+        <div class="no-print">
+          <button type="button" class="btn-outline" id="btn-copy-kode">Salin Kode Pesanan</button>
+          <button type="button" class="btn btn-success" onclick="window.print()">Print Invoice / Simpan PDF</button>
+          <button type="button" class="btn btn-secondary" onclick="location.reload()">Kembali / Pesan Room Lain</button>
         </div>
       </div>
     </div>
@@ -533,7 +649,6 @@
       const rStat = normalizeStatusText(room.room_status || room.status_kamar);
       const gabungan = `${avail} | ${rStat}`;
 
-      // Kamar rusak / perbaikan (NOT READY) tetap merah di semua tanggal
       if (gabungan.includes("NOT READY")) {
         return {
           color: "red",
@@ -547,7 +662,6 @@
       const co = tglCheckoutEl.value;
       const today = getLocalYMD(0);
 
-      // 1. Cek apakah ada pesanan di DETAIL BOOKING PESANAN yang bentrok dengan rentang tanggal terpilih
       const bentrokTanggal = cariBookingBentrok(room.nomor_kamar, ci, co);
       if (bentrokTanggal) {
         return {
@@ -558,8 +672,6 @@
         };
       }
 
-      // 2. Jika tanggal yang dipilih adalah HARI INI (atau sebelum hari ini),
-      //    ikuti status CHECK IN / BOOKED / CHECK OUT dari sheet BOOKING STATUS hari ini
       if (ci && ci <= today) {
         if (gabungan.includes("CHECK OUT") || gabungan.includes("CHECKOUT")) {
           return {
@@ -584,8 +696,6 @@
         }
       }
 
-      // 3. Jika tanggal yang dipilih adalah TANGGAL MENDATANG (mis. tanggal 25) dan tidak ada booking bentrok,
-      //    kamar otomatis HIJAU (FOR SALE) meskipun hari ini sedang terisi tamu
       return {
         color: "green",
         label: "FOR SALE",
@@ -740,6 +850,57 @@
       syncDurasiDanHarga();
     }
 
+    function tampilkanInvoice(inv) {
+      document.getElementById("step-booking").classList.add("hidden");
+      document.getElementById("step-receipt").classList.remove("hidden");
+      document.getElementById("out-kode").textContent = inv.kode_pesanan;
+      document.getElementById("inv-tanggal-cetak").textContent = inv.waktu_pesan || new Date().toLocaleString("id-ID");
+      document.getElementById("inv-status-pesanan").textContent = inv.status_pesanan || "TERCATAT";
+      document.getElementById("out-nama").textContent = inv.nama_ktp;
+      document.getElementById("out-ktp").textContent = inv.nomor_ktp;
+      document.getElementById("out-hp").textContent = inv.nomor_hp;
+      document.getElementById("out-tanggal").textContent = `${inv.tgl_checkin} s/d ${inv.tgl_checkout} (${inv.malam} malam, Check-Out maks. 12.00 WIB)`;
+      document.getElementById("out-metode").textContent = inv.metode_pembayaran;
+      document.getElementById("out-bukti").textContent = inv.link_bukti || "-";
+
+      document.getElementById("inv-deskripsi-kamar").textContent = `Room ${inv.nomor_kamar} - ${inv.nama_kamar} (${inv.kode_kamar}) [${inv.tipe_rokok}]`;
+      document.getElementById("inv-tarif-satuan").textContent = formatRp(inv.tarif_per_malam);
+      document.getElementById("inv-jumlah-malam").textContent = `${inv.malam} malam`;
+      document.getElementById("inv-subtotal").textContent = formatRp(inv.total_bayar);
+      document.getElementById("out-total").textContent = formatRp(inv.total_bayar);
+      window.scrollTo({ top: 0, behavior: "smooth" });
+    }
+
+    document.getElementById("btn-cari-invoice").addEventListener("click", async () => {
+      const kode = document.getElementById("input-cari-kode").value.trim().toUpperCase();
+      if (!kode) {
+        alert("Masukkan Kode Pesanan terlebih dahulu.");
+        return;
+      }
+      if (!APPS_SCRIPT_URL) {
+        alert("Isi APPS_SCRIPT_URL terlebih dahulu agar bisa mencari invoice dari Google Sheet.");
+        return;
+      }
+      const btn = document.getElementById("btn-cari-invoice");
+      btn.disabled = true;
+      btn.textContent = "Mencari...";
+      try {
+        const sep = APPS_SCRIPT_URL.includes("?") ? "&" : "?";
+        const res = await fetch(`${APPS_SCRIPT_URL}${sep}kode=${encodeURIComponent(kode)}&t=${Date.now()}`);
+        const json = await res.json();
+        if (json.status === "ok" && json.invoice) {
+          tampilkanInvoice(json.invoice);
+        } else {
+          alert(json.message || "Kode pesanan tidak ditemukan.");
+        }
+      } catch (err) {
+        alert("Gagal mengambil data invoice dari Google Sheet.");
+      } finally {
+        btn.disabled = false;
+        btn.textContent = "Buka & Print Invoice";
+      }
+    });
+
     tglCheckinEl.addEventListener("change", () => {
       const ci = tglCheckinEl.value;
       if (ci && /^\d{4}-\d{2}-\d{2}$/.test(ci)) {
@@ -829,7 +990,7 @@
       const total = nights * selectedRoom.harga;
       const kodePesanan = generateKodePesanan();
       const buktiBase64 = file ? await toBase64(file) : "";
-      const namaBukti = file ? file.name : "Tidak diperlukan (Cash di tempat)";
+      const namaBukti = file ? file.name : "Cash di tempat (tanpa lampiran)";
       const nomorHp = document.getElementById("no-hp").value.trim();
       const smokeType = getSmokingType(selectedRoom);
 
@@ -862,23 +1023,29 @@
           });
         }
 
-        document.getElementById("step-booking").classList.add("hidden");
-        document.getElementById("step-receipt").classList.remove("hidden");
-        document.getElementById("out-kode").textContent = kodePesanan;
-        document.getElementById("out-kode-detail").textContent = kodePesanan;
-        document.getElementById("out-nama").textContent = payload.nama_ktp;
-        document.getElementById("out-ktp").textContent = payload.nomor_ktp;
-        document.getElementById("out-hp").textContent = payload.nomor_hp;
-        document.getElementById("out-kamar").textContent = `Room ${payload.nomor_kamar} - ${payload.nama_kamar} (${payload.kode_kamar}) [${smokeType}]`;
-        document.getElementById("out-tanggal").textContent = `${payload.tgl_checkin} s/d ${payload.tgl_checkout} (${nights} malam, Check-Out maks. 12.00 WIB)`;
-        document.getElementById("out-metode").textContent = payload.metode_pembayaran;
-        document.getElementById("out-total").textContent = formatRp(total);
-        document.getElementById("out-bukti").textContent = namaBukti;
-        window.scrollTo({ top: 0, behavior: "smooth" });
+        tampilkanInvoice({
+          waktu_pesan: new Date().toLocaleString("id-ID"),
+          kode_pesanan: kodePesanan,
+          tgl_checkin: payload.tgl_checkin,
+          tgl_checkout: payload.tgl_checkout,
+          malam: nights,
+          nomor_kamar: payload.nomor_kamar,
+          nama_kamar: payload.nama_kamar,
+          kode_kamar: payload.kode_kamar,
+          tipe_rokok: smokeType,
+          nama_ktp: payload.nama_ktp,
+          nomor_ktp: payload.nomor_ktp,
+          nomor_hp: payload.nomor_hp,
+          metode_pembayaran: payload.metode_pembayaran,
+          tarif_per_malam: selectedRoom.harga,
+          total_bayar: total,
+          link_bukti: namaBukti,
+          status_pesanan: "TERCATAT"
+        });
       } catch (err) {
         alert("Gagal mengirim pesanan. Coba lagi.");
         btn.disabled = false;
-        btn.textContent = "Submit Pesanan & Terbitkan Kode Pesanan";
+        btn.textContent = "Submit Pesanan & Terbitkan Invoice";
       }
     });
 
