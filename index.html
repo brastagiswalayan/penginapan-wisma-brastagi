@@ -206,7 +206,7 @@
       <div class="legend">
         <span><i class="dot" style="background: var(--hijau);"></i>Hijau: FOR SALE / Kosong di tanggal terpilih</span>
         <span><i class="dot" style="background: var(--kuning);"></i>Kuning: CHECK IN / Terbooking di tanggal terpilih</span>
-        <span><i class="dot" style="background: var(--merah);"></i>Merah: NOT READY / Tidak tersedia</span>
+        <span><i class="dot" style="background: var(--merah);"></i>Merah: CHECK OUT / NOT READY</span>
       </div>
       <div class="sync-note" id="sync-status">Mode lokal (isi APPS_SCRIPT_URL untuk mengambil status real-time dari Google Sheet).</div>
 
@@ -301,7 +301,7 @@
   </div>
 
   <script>
-    // Tempelkan URL Web App dari Google Apps Script Anda di sini
+    // WAJIB DIISI: Tempelkan URL Web App (/exec) dari Google Apps Script Anda di sini
     const APPS_SCRIPT_URL = "https://script.google.com/macros/s/AKfycbyGGeTWgMETqwkegVFKt7nXK9IRwCm8vSZe9-hVzShrK0VIQRHC3nwbnw03041lxSK2/exec";
 
     const DETAIL_PEMBAYARAN = {
@@ -533,6 +533,7 @@
       const rStat = normalizeStatusText(room.room_status || room.status_kamar);
       const gabungan = `${avail} | ${rStat}`;
 
+      // Kamar rusak / perbaikan (NOT READY) tetap merah di semua tanggal
       if (gabungan.includes("NOT READY")) {
         return {
           color: "red",
@@ -546,7 +547,7 @@
       const co = tglCheckoutEl.value;
       const today = getLocalYMD(0);
 
-      // 1. Cek bentrok jadwal booking pada rentang tanggal terpilih (mis. tanggal 25)
+      // 1. Cek apakah ada pesanan di DETAIL BOOKING PESANAN yang bentrok dengan rentang tanggal terpilih
       const bentrokTanggal = cariBookingBentrok(room.nomor_kamar, ci, co);
       if (bentrokTanggal) {
         return {
@@ -557,22 +558,34 @@
         };
       }
 
-      // 2. Status CHECK IN / BOOKED dari sheet hanya mengunci jika tanggal Check-In terpilih adalah hari ini atau sudah lewat
-      if (ci && ci <= today && (
-        gabungan.includes("CHECK IN") ||
-        gabungan.includes("CHECKIN") ||
-        gabungan.includes("OCCUPIED") ||
-        gabungan.includes("BOOKED")
-      )) {
-        return {
-          color: "yellow",
-          label: gabungan.includes("CHECK IN") ? "CHECK IN" : "BOOKED",
-          bookedRange: "",
-          clickable: false
-        };
+      // 2. Jika tanggal yang dipilih adalah HARI INI (atau sebelum hari ini),
+      //    ikuti status CHECK IN / BOOKED / CHECK OUT dari sheet BOOKING STATUS hari ini
+      if (ci && ci <= today) {
+        if (gabungan.includes("CHECK OUT") || gabungan.includes("CHECKOUT")) {
+          return {
+            color: "red",
+            label: "CHECK OUT",
+            bookedRange: "",
+            clickable: false
+          };
+        }
+        if (
+          gabungan.includes("CHECK IN") ||
+          gabungan.includes("CHECKIN") ||
+          gabungan.includes("OCCUPIED") ||
+          gabungan.includes("BOOKED")
+        ) {
+          return {
+            color: "yellow",
+            label: gabungan.includes("CHECK IN") ? "CHECK IN" : "BOOKED",
+            bookedRange: "",
+            clickable: false
+          };
+        }
       }
 
-      // Untuk tanggal mendatang (seperti tanggal 25) yang belum ada booking, kamar tampil HIJAU (FOR SALE)
+      // 3. Jika tanggal yang dipilih adalah TANGGAL MENDATANG (mis. tanggal 25) dan tidak ada booking bentrok,
+      //    kamar otomatis HIJAU (FOR SALE) meskipun hari ini sedang terisi tamu
       return {
         color: "green",
         label: "FOR SALE",
@@ -622,7 +635,7 @@
 
     async function loadFromSheet() {
       if (!APPS_SCRIPT_URL) {
-        syncStatusEl.textContent = "Mode lokal: menampilkan status kamar bawaan.";
+        syncStatusEl.textContent = "Mode lokal: menampilkan status kamar bawaan (isi APPS_SCRIPT_URL agar sinkron dengan Sheet).";
         renderRooms();
         return;
       }
